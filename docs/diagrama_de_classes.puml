@@ -13,20 +13,29 @@ package presentation {
     +  <<abstract>> showProducts(products: List<BakeryProduct>): void
     +  <<abstract>> showProductRegistration(): void
     +  <<abstract>> showKitRegistration(): void
+    +  <<abstract>> showProductEdition(): void   ' NOVO
     +  <<abstract>> showProductExclusion(): void
   }
+}
+
+package presentation.textual {
   class ViewTerminal {
     + showHome(): void
     + showProducts(products: List<BakeryProduct>): void
     + showProductRegistration(): void
     + showKitRegistration(): void
+    + showProductEdition(): void   ' NOVO
     + showProductExclusion(): void
   }
+}
+
+package presentation.gui {
   class ViewGUI {
     + showHome(): void
     + showProducts(products: List<BakeryProduct>): void
     + showProductRegistration(): void
     + showKitRegistration(): void
+    + showProductEdition(): void   ' NOVO
     + showProductExclusion(): void
   }
 }
@@ -35,6 +44,8 @@ package application {
   class ProductService {
     + registerProduct(name: String, description: String, price: double, quantity: int): void
     + createKit(name: String, description: String, items: List<BakeryProduct>): void
+    + editProduct(id: String, name: String, description: String, price: double, quantity: int): void   ' NOVO
+    + editKit(id: String, name: String, description: String, items: List<BakeryProduct>): void   ' NOVO
     + removeProduct(id: String): void
     + listProducts(): List<BakeryProduct>
   }
@@ -47,27 +58,32 @@ package application {
 
 package domain {
   abstract class BakeryProduct <<abstract>> {
-  # id: String
-  # name: String
-  # description: String
-  + BakeryProduct(name: String, description: String)
-  + getId(): String
-  + getName(): String
-  + getDescription(): String
-  + <<abstract>> getPrice(): double
-  + <<abstract>> getQuantity(): int
-}
+    # id: String
+    # name: String
+    # description: String
+    + BakeryProduct(name: String, description: String)
+    + getId(): String
+    + getName(): String
+    + setName(name: String): void   ' NOVO
+    + getDescription(): String
+    + setDescription(description: String): void   ' NOVO
+    + <<abstract>> getPrice(): double
+    + <<abstract>> getQuantity(): int
+  }
   class Product {
     - price: double
     - quantity: int
     + Product(name: String, description: String, price: double, quantity: int)
     + getPrice(): double
+    + setPrice(price: double): void   ' NOVO
     + getQuantity(): int
+    + setQuantity(quantity: int): void   ' NOVO
   }
   class ProductKit {
     - products: List<BakeryProduct>
     + ProductKit(name: String, description: String)
     + addProduct(product: BakeryProduct): void
+    + replaceProducts(items: List<BakeryProduct>): void   ' NOVO
     + getPrice(): double
     + getQuantity(): int
     - calculateTotalPrice(): double
@@ -93,6 +109,7 @@ package infrastructure {
     + loadFromFile(): List<BakeryProduct>
   }
 }
+
 ViewTerminal ..|> ViewSoftware
 ViewGUI ..|> ViewSoftware
 Product --|> BakeryProduct

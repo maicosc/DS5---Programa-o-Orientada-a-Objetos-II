@@ -160,3 +160,7 @@ KIT|id|nome|descricao|idItem1,idItem2,...
 - Os formulários de cadastro têm os botões **Cancelar** e **Cadastrar**, e a exclusão tem **Cancelar** e **Excluir**. A tela de listagem tem apenas **Fechar**.
 - No cadastro de kit, cada clique em uma linha da tabela marca ou desmarca o item.
 - A tecla **Esc** fecha o diálogo e **Enter** aciona o botão principal.
+
+## Diagrama de Classes
+
+![Diagrama de Classes](docs/diagrama_de_classes.png)
