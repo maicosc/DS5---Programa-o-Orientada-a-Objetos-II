@@ -36,7 +36,10 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
@@ -45,13 +48,15 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 public class ViewGUI implements ViewSoftware {
 
+    /** Tamanho de todas as janelas da aplicação. */
     private static final Dimension WINDOW_SIZE = new Dimension(700, 500);
 
-
+    /** Tamanho dos botões das janelas de diálogo (Cancelar, Cadastrar, Excluir, Fechar). */
     private static final Dimension BUTTON_SIZE = new Dimension(130, 38);
 
     private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
@@ -86,24 +91,26 @@ public class ViewGUI implements ViewSoftware {
     @Override
     public void showHome() {
         SwingUtilities.invokeLater(() -> {
-            frame = new JFrame("Creme & Café");
+            frame = new JFrame("Creme Café");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
             JPanel root = new JPanel(new BorderLayout());
             root.setBackground(CREAM);
-            root.add(header("Creme & Café", "Gestão de produtos e kits da padaria"), BorderLayout.NORTH);
+            root.add(header("Creme Café", "Gestão de produtos e kits da padaria"), BorderLayout.NORTH);
 
-            JPanel grid = new JPanel(new GridLayout(2, 2, 16, 16));
+            JPanel grid = new JPanel(new GridBagLayout());
             grid.setOpaque(false);
-            grid.setBorder(pad(30, 40, 30, 40));
-            grid.add(homeButton("Listar produtos", COFFEE,
-                    () -> run("abrir a lista de produtos", () -> showProducts(service.listProducts()))));
-            grid.add(homeButton("Cadastrar produto", COFFEE,
-                    () -> run("abrir o cadastro de produto", this::showProductRegistration)));
-            grid.add(homeButton("Cadastrar kit", COFFEE,
-                    () -> run("abrir o cadastro de kit", this::showKitRegistration)));
-            grid.add(homeButton("Excluir produto", DANGER,
-                    () -> run("abrir a exclusão de produto", this::showProductExclusion)));
+            grid.setBorder(pad(22, 32, 22, 32));
+            place(grid, homeButton("Listar produtos", COFFEE,
+                    () -> run("abrir a lista de produtos", () -> showProducts(service.listProducts()))), 0, 0, 1);
+            place(grid, homeButton("Cadastrar produto", COFFEE,
+                    () -> run("abrir o cadastro de produto", this::showProductRegistration)), 1, 0, 1);
+            place(grid, homeButton("Cadastrar kit", COFFEE,
+                    () -> run("abrir o cadastro de kit", this::showKitRegistration)), 0, 1, 1);
+            place(grid, homeButton("Editar produto", COFFEE,
+                    () -> run("abrir a edição de produto", this::showProductEdition)), 1, 1, 1);
+            place(grid, homeButton("Excluir produto", DANGER,
+                    () -> run("abrir a exclusão de produto", this::showProductExclusion)), 0, 2, 2);
             root.add(grid, BorderLayout.CENTER);
 
             frame.setContentPane(root);
@@ -132,19 +139,7 @@ public class ViewGUI implements ViewSoftware {
         JTextField price = textField();
         JTextField quantity = textField();
 
-        JPanel form = new JPanel(new GridLayout(0, 1, 0, 14));
-        form.setOpaque(false);
-        form.add(labeled("Nome *", name));
-        form.add(labeled("Descrição", description));
-        JPanel numbers = new JPanel(new GridLayout(1, 2, 16, 0));
-        numbers.setOpaque(false);
-        numbers.add(labeled("Preço (R$) *", price));
-        numbers.add(labeled("Quantidade *", quantity));
-        form.add(numbers);
-
-        JPanel content = new JPanel(new BorderLayout());
-        content.setOpaque(false);
-        content.add(form, BorderLayout.NORTH);
+        JComponent content = productFormContent(name, description, price, quantity);
 
         showForm("Cadastrar produto", "Preencha os dados do novo produto. Campos com * são obrigatórios.",
                 content, "Cadastrar", COFFEE, "cadastrar o produto", () -> {
@@ -173,16 +168,7 @@ public class ViewGUI implements ViewSoftware {
         JTextField description = textField();
         JTable table = productTable(available, true);
 
-        JPanel fields = new JPanel(new GridLayout(1, 2, 16, 0));
-        fields.setOpaque(false);
-        fields.add(labeled("Nome do kit *", name));
-        fields.add(labeled("Descrição", description));
-
-        JPanel content = new JPanel(new BorderLayout(0, 14));
-        content.setOpaque(false);
-        content.add(fields, BorderLayout.NORTH);
-        content.add(labeled("Itens do kit * (clique nas linhas para marcar ou desmarcar)", tableScroll(table)),
-                BorderLayout.CENTER);
+        JComponent content = kitFormContent(name, description, table);
 
         showForm("Cadastrar kit", "Dê um nome ao kit e marque os produtos que fazem parte dele.",
                 content, "Cadastrar", COFFEE, "cadastrar o kit", () -> {
@@ -200,6 +186,108 @@ public class ViewGUI implements ViewSoftware {
                     service.createKit(parsedName, description.getText(), items);
                     return "Kit \"" + parsedName + "\" cadastrado com sucesso com " + items.size()
                             + (items.size() == 1 ? " item!" : " itens!");
+                });
+    }
+
+    @Override
+    public void showProductEdition() {
+        List<BakeryProduct> available = service.listProducts();
+        if (available.isEmpty()) {
+            info("Nenhum produto cadastrado.");
+            return;
+        }
+        JTable table = productTable(available, false);
+        JComponent content = labeled("Selecione na tabela o item que deseja editar", tableScroll(table));
+
+        BakeryProduct[] chosen = new BakeryProduct[1];
+        showForm("Editar produto", "Escolha o produto ou kit que será alterado.",
+                content, "Editar", COFFEE, "selecionar o item", () -> {
+                    List<BakeryProduct> selected = selectedProducts(table, available);
+                    if (selected.isEmpty()) {
+                        throw new FormException("Nenhum item selecionado.\n"
+                                + "Clique em uma linha da tabela para escolher o que deseja editar.");
+                    }
+                    chosen[0] = selected.get(0);
+                    return null; // fecha a janela sem mensagem
+                });
+
+        if (chosen[0] instanceof ProductKit kit) {
+            editKit(kit, available);
+        } else if (chosen[0] != null) {
+            editProduct(chosen[0]);
+        }
+    }
+
+    private void editProduct(BakeryProduct product) {
+        JTextField name = textField();
+        JTextField description = textField();
+        JTextField price = textField();
+        JTextField quantity = textField();
+        name.setText(product.getName());
+        description.setText(product.getDescription());
+        price.setText(String.format(PT_BR, "%.2f", product.getPrice()));
+        quantity.setText(String.valueOf(product.getQuantity()));
+
+        JComponent content = productFormContent(name, description, price, quantity);
+
+        showForm("Editar produto", "Altere os dados do produto. Campos com * são obrigatórios.",
+                content, "Salvar", COFFEE, "editar o produto", () -> {
+                    List<String> problems = new ArrayList<>();
+                    String parsedName = name.getText().trim();
+                    if (parsedName.isEmpty()) {
+                        problems.add("Nome: este campo é obrigatório.");
+                    }
+                    Double parsedPrice = parsePrice(price.getText(), problems);
+                    Integer parsedQuantity = parseQuantity(quantity.getText(), problems);
+                    throwIfAny(problems);
+
+                    service.editProduct(product.getId(), parsedName, description.getText(),
+                            parsedPrice, parsedQuantity);
+                    return "Produto \"" + parsedName + "\" atualizado com sucesso!";
+                });
+    }
+
+    private void editKit(ProductKit kit, List<BakeryProduct> available) {
+        // o próprio kit não aparece como opção de item
+        List<BakeryProduct> candidates = available.stream()
+                .filter(p -> !p.getId().equals(kit.getId()))
+                .collect(Collectors.toList());
+        if (candidates.isEmpty()) {
+            info("Não há outros produtos para compor o kit.");
+            return;
+        }
+        JTextField name = textField();
+        JTextField description = textField();
+        name.setText(kit.getName());
+        description.setText(kit.getDescription());
+
+        JTable table = productTable(candidates, true);
+        Set<String> currentIds = kit.getProducts().stream()
+                .map(BakeryProduct::getId)
+                .collect(Collectors.toSet());
+        for (int i = 0; i < candidates.size(); i++) {
+            if (currentIds.contains(candidates.get(i).getId())) {
+                table.addRowSelectionInterval(i, i);
+            }
+        }
+
+        JComponent content = kitFormContent(name, description, table);
+
+        showForm("Editar kit", "Altere o nome, a descrição e os itens do kit.",
+                content, "Salvar", COFFEE, "editar o kit", () -> {
+                    List<String> problems = new ArrayList<>();
+                    String parsedName = name.getText().trim();
+                    if (parsedName.isEmpty()) {
+                        problems.add("Nome do kit: este campo é obrigatório.");
+                    }
+                    List<BakeryProduct> items = selectedProducts(table, candidates);
+                    if (items.isEmpty()) {
+                        problems.add("Itens: marque pelo menos um produto na tabela para montar o kit.");
+                    }
+                    throwIfAny(problems);
+
+                    service.editKit(kit.getId(), parsedName, description.getText(), items);
+                    return "Kit \"" + parsedName + "\" atualizado com sucesso!";
                 });
     }
 
@@ -230,17 +318,25 @@ public class ViewGUI implements ViewSoftware {
     // Janelas de diálogo
     // ------------------------------------------------------------------
 
+    /**
+     * Ação executada pelo botão de confirmação. Devolve a mensagem de sucesso
+     * (ou null para fechar a janela sem mensagem) ou lança o erro.
+     */
     private interface FormAction {
         String run() throws Exception;
     }
 
+    /** Erro de validação de formulário: a mensagem já está pronta para o usuário. */
     private static class FormException extends RuntimeException {
         FormException(String message) {
             super(message);
         }
     }
 
-
+    /**
+     * Janela modal de formulário com botões "Cancelar" e o botão de confirmação (Cadastrar/Excluir).
+     * Se a ação falhar, a janela PERMANECE aberta e o erro aparece dentro dela.
+     */
     private void showForm(String title, String subtitle, JComponent content, String confirmText,
                           Color confirmColor, String context, FormAction action) {
         JDialog dialog = newDialog(title, subtitle);
@@ -265,18 +361,22 @@ public class ViewGUI implements ViewSoftware {
         JButton confirm = dialogButton(confirmText, confirmColor, Color.WHITE, null);
         confirm.addActionListener(e -> {
             errorBox.setVisible(false);
+            boolean succeeded = false;
             String successMessage = null;
             try {
                 successMessage = action.run();
+                succeeded = true;
             } catch (Exception ex) {
                 errorLabel.setText(html(errorText(context, ex), 540));
                 errorBox.setVisible(true);
                 dialog.getContentPane().revalidate();
                 dialog.getContentPane().repaint();
             }
-            if (successMessage != null) {
+            if (succeeded) {
                 dialog.dispose();
-                info(successMessage);
+                if (successMessage != null && !successMessage.isEmpty()) {
+                    info(successMessage);
+                }
             }
         });
 
@@ -296,6 +396,7 @@ public class ViewGUI implements ViewSoftware {
         dialog.setVisible(true); // bloqueia até a janela fechar (modal)
     }
 
+    /** Janela modal somente de leitura, com o botão "Fechar". */
     private void showViewer(String title, String subtitle, JComponent content) {
         JDialog dialog = newDialog(title, subtitle);
         dialog.add(body(content), BorderLayout.CENTER);
@@ -363,6 +464,7 @@ public class ViewGUI implements ViewSoftware {
         return panel;
     }
 
+    /** Rótulo em cima, componente embaixo. */
     private JPanel labeled(String text, JComponent component) {
         JPanel panel = new JPanel(new BorderLayout(0, 4));
         panel.setOpaque(false);
@@ -407,8 +509,56 @@ public class ViewGUI implements ViewSoftware {
     private JButton homeButton(String text, Color background, Runnable action) {
         StyledButton button = new StyledButton(text, background, Color.WHITE, null);
         button.setFont(BASE.deriveFont(Font.BOLD, 17f));
+        button.setPreferredSize(new Dimension(220, 100));
         button.addActionListener(e -> action.run());
         return button;
+    }
+
+    /** Posiciona um botão na grade da tela inicial, ocupando 'width' colunas. */
+    private void place(JPanel grid, JButton button, int x, int y, int width) {
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = x;
+        c.gridy = y;
+        c.gridwidth = width;
+        c.weightx = 1;
+        c.weighty = 1;
+        c.fill = GridBagConstraints.BOTH;
+        c.insets = new Insets(8, 8, 8, 8);
+        grid.add(button, c);
+    }
+
+    /** Campos do formulário de produto (cadastro e edição). */
+    private JComponent productFormContent(JTextField name, JTextField description,
+                                          JTextField price, JTextField quantity) {
+        JPanel form = new JPanel(new GridLayout(0, 1, 0, 14));
+        form.setOpaque(false);
+        form.add(labeled("Nome *", name));
+        form.add(labeled("Descrição", description));
+        JPanel numbers = new JPanel(new GridLayout(1, 2, 16, 0));
+        numbers.setOpaque(false);
+        numbers.add(labeled("Preço (R$) *", price));
+        numbers.add(labeled("Quantidade *", quantity));
+        form.add(numbers);
+
+        JPanel content = new JPanel(new BorderLayout());
+        content.setOpaque(false);
+        content.add(form, BorderLayout.NORTH);
+        return content;
+    }
+
+    /** Campos do formulário de kit (cadastro e edição): nome, descrição e tabela de itens. */
+    private JComponent kitFormContent(JTextField name, JTextField description, JTable table) {
+        JPanel fields = new JPanel(new GridLayout(1, 2, 16, 0));
+        fields.setOpaque(false);
+        fields.add(labeled("Nome do kit *", name));
+        fields.add(labeled("Descrição", description));
+
+        JPanel content = new JPanel(new BorderLayout(0, 14));
+        content.setOpaque(false);
+        content.add(fields, BorderLayout.NORTH);
+        content.add(labeled("Itens do kit * (clique nas linhas para marcar ou desmarcar)", tableScroll(table)),
+                BorderLayout.CENTER);
+        return content;
     }
 
     private JScrollPane tableScroll(JTable table) {
@@ -419,6 +569,7 @@ public class ViewGUI implements ViewSoftware {
         return scroll;
     }
 
+    /** Tabela de produtos (Tipo, Nome, Descrição, Preço, Qtd.) com linhas zebradas. */
     private JTable productTable(List<BakeryProduct> products, boolean multiSelection) {
         String[] columns = {"Tipo", "Nome", "Descrição", "Preço", "Qtd."};
         DefaultTableModel model = new DefaultTableModel(columns, 0) {
@@ -517,6 +668,7 @@ public class ViewGUI implements ViewSoftware {
         return result;
     }
 
+    /** Cada clique marca ou desmarca a linha (sem precisar de Ctrl). */
     private static class ToggleSelectionModel extends DefaultListSelectionModel {
         @Override
         public void setSelectionInterval(int index0, int index1) {
@@ -528,6 +680,7 @@ public class ViewGUI implements ViewSoftware {
         }
     }
 
+    /** Botão arredondado com cor própria e efeito de hover, igual em qualquer Look and Feel. */
     private static class StyledButton extends JButton {
         private final Color background;
         private final Color borderColor;
@@ -623,6 +776,7 @@ public class ViewGUI implements ViewSoftware {
         }
     }
 
+    /** Transforma qualquer exceção em uma mensagem descritiva para o usuário. */
     private static String errorText(String context, Exception e) {
         if (e instanceof FormException) {
             return e.getMessage();
@@ -641,6 +795,8 @@ public class ViewGUI implements ViewSoftware {
         String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
         return "Erro inesperado ao tentar " + context + ".\nDetalhe: " + detail;
     }
+
+    /** Executa uma ação da tela inicial mostrando o erro (sem fechar o programa) se algo falhar. */
     private void run(String context, Runnable action) {
         try {
             action.run();
@@ -661,6 +817,7 @@ public class ViewGUI implements ViewSoftware {
         return BorderFactory.createEmptyBorder(top, left, bottom, right);
     }
 
+    /** Escapa o texto e o quebra em linhas dentro da largura indicada. */
     private static String html(String text, int width) {
         String escaped = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 .replace("\n", "<br>");

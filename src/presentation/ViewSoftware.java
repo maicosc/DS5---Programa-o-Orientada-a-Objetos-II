@@ -14,5 +14,7 @@ public interface ViewSoftware {
 
     void showKitRegistration();
 
+    void showProductEdition();
+
     void showProductExclusion();
 }

@@ -2,8 +2,8 @@ package domain;
 
 public class Product extends BakeryProduct {
 
-    private final double price;
-    private final int quantity;
+    private double price;
+    private int quantity;
 
     public Product(String name, String description, double price, int quantity) {
         super(name, description);
@@ -34,8 +34,18 @@ public class Product extends BakeryProduct {
         return price;
     }
 
+    public void setPrice(double price) {
+        validate(price, this.quantity);
+        this.price = price;
+    }
+
     @Override
     public int getQuantity() {
         return quantity;
+    }
+
+    public void setQuantity(int quantity) {
+        validate(this.price, quantity);
+        this.quantity = quantity;
     }
 }

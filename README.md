@@ -10,6 +10,7 @@
 - O usuário deve ser capaz de realizar o cadastro de produtos individuais.
 - O usuário deve ser capaz de realizar a exclusão de produtos e kits de produtos.
 - O usuário deve ser capaz de realizar o cadastro de kits de produtos.
+- O usuário deve ser capaz de editar produtos individuais e kits de produtos.
 - O sistema deve ser capaz de mostrar todos os pedidos cadastrados na memória.
 - O sistema deve ser capaz de salvar os produtos em um arquivo memória.
 
@@ -88,6 +89,9 @@ Campos: **nome** (obrigatório), **descrição** (opcional), **preço** (obrigat
 ### Cadastrar kit
 Campos: **nome** (obrigatório), **descrição** (opcional) e a seleção dos **itens** que compõem o kit, escolhidos entre os produtos já cadastrados. É necessário ter ao menos um produto cadastrado para montar um kit.
 
+### Editar produto ou kit
+O usuário escolhe um item da lista e altera seus dados. Para um **produto**, é possível alterar nome, descrição, preço e quantidade. Para um **kit**, é possível alterar nome, descrição e os itens que o compõem (o preço continua sendo calculado a partir dos itens). No terminal, pressionar Enter em um campo mantém o valor atual. A alteração é salva na memória e no arquivo imediatamente.
+
 ### Excluir produto ou kit
 O usuário escolhe um item da lista e confirma a exclusão. Produtos e kits são excluídos pela mesma operação.
 
@@ -111,6 +115,14 @@ O usuário escolhe um item da lista e confirma a exclusão. Produtos e kits são
 - O **preço do kit nunca é digitado**: ele é sempre a **soma dos preços dos itens**. Se o preço de um item for alterado, o preço do kit acompanha.
 - A **quantidade do kit** é a quantidade de kits que dá para montar: o **menor estoque entre os itens**. Um kit sem itens tem quantidade zero.
 
+### Edição
+- Os dados editados passam pelas **mesmas validações do cadastro** (nome obrigatório, preço e quantidade maiores ou iguais a zero, kit com pelo menos um item).
+- O id do item **não muda** na edição.
+- Se a edição falhar por dado inválido ou por erro ao gravar o arquivo, o item **volta aos valores anteriores**, tanto na tela quanto no arquivo.
+- Um produto e um kit são editados por operações diferentes: não é possível usar a edição de produto em um kit, nem o contrário.
+- Ao editar um **produto**, os kits que o contêm passam a refletir o novo preço e a nova quantidade imediatamente, pois o preço e a quantidade do kit são sempre calculados a partir dos itens.
+- Ao editar os itens de um **kit**, o kit **não pode conter a si mesmo**, nem conter outro kit que (direta ou indiretamente) o contenha. Isso evitaria um ciclo e a edição é recusada com uma mensagem explicativa.
+
 ### Exclusão
 - Só é possível excluir um produto que existe. Caso contrário, o sistema informa `Produto não encontrado.`
 - **Um produto que faz parte de um kit não pode ser excluído.** O sistema bloqueia a operação e informa o nome do kit que o utiliza. Para excluí-lo, é preciso excluir o kit antes.
@@ -123,7 +135,7 @@ O usuário escolhe um item da lista e confirma a exclusão. Produtos e kits são
 
 ## Persistência
 
-Os produtos ficam em uma lista na memória e são gravados em um arquivo de texto a cada cadastro ou exclusão.
+Os produtos ficam em uma lista na memória e são gravados em um arquivo de texto a cada cadastro, edição ou exclusão.
 
 - **Arquivo:** `src/infrastructure/MemoryCremeCafe.txt`, com caminho relativo à pasta de onde o programa é executado. A pasta é criada automaticamente se não existir.
 - **Carga:** o arquivo é lido uma única vez, na inicialização. Se ele não existir, o sistema começa vazio.
@@ -135,19 +147,16 @@ KIT|id|nome|descricao|idItem1,idItem2,...
 ```
 
 - Os caracteres `\`, `|` e as quebras de linha dentro dos textos são escapados, então nomes e descrições podem conter esses símbolos sem quebrar o arquivo.
-- Os kits são gravados **depois** dos itens que contêm, para que, na leitura, cada item já exista quando o kit for reconstruído.
+- Os kits são gravados **depois** dos itens que contêm, para que, na leitura, cada item já exista quando o kit for reconstruído. Essa ordem é garantida a cada gravação, mesmo quando um kit é editado para incluir um produto cadastrado depois dele.
 - Um kit guarda apenas os **ids** dos seus itens, não uma cópia deles.
 - Se uma linha estiver inválida (tipo desconhecido, número de campos errado, item de kit inexistente), o sistema informa o **número da linha** com problema.
 
 ## Interface gráfica
 
 - Todas as janelas têm tamanho fixo de **700x500**.
-- A tela inicial tem quatro botões: Listar produtos, Cadastrar produto, Cadastrar kit e Excluir produto.
+- A tela inicial tem cinco botões: Listar produtos, Cadastrar produto, Cadastrar kit, Editar produto e Excluir produto.
+- A edição tem dois passos: primeiro o usuário escolhe o item na tabela (botões **Cancelar** e **Editar**) e depois altera os dados em um formulário já preenchido (botões **Cancelar** e **Salvar**).
 - As listagens são exibidas em **tabela** (Tipo, Nome, Descrição, Preço e Qtd.).
 - Os formulários de cadastro têm os botões **Cancelar** e **Cadastrar**, e a exclusão tem **Cancelar** e **Excluir**. A tela de listagem tem apenas **Fechar**.
 - No cadastro de kit, cada clique em uma linha da tabela marca ou desmarca o item.
 - A tecla **Esc** fecha o diálogo e **Enter** aciona o botão principal.
-
-## Diagrama de Classes
-
-![Diagrama de classes](docs/diagrama_de_classes.png)

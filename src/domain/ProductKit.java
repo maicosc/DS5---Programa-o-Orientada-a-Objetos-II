@@ -28,6 +28,42 @@ public class ProductKit extends BakeryProduct {
         products.add(product);
     }
 
+    /**
+     * Troca todos os itens do kit. Recusa itens nulos e itens que sejam este kit
+     * ou que contenham este kit (direta ou indiretamente), pois isso criaria um ciclo.
+     * Se algum item for recusado, o kit permanece como estava.
+     */
+    public void replaceProducts(List<BakeryProduct> items) {
+        List<BakeryProduct> newItems = new ArrayList<>();
+        for (BakeryProduct item : items) {
+            if (item == null) {
+                throw new IllegalArgumentException("O produto não pode ser nulo.");
+            }
+            if (reaches(item, this)) {
+                throw new IllegalArgumentException("O kit \"" + name + "\" não pode conter \"" + item.getName()
+                        + "\", pois isso faria o kit conter a si mesmo.");
+            }
+            newItems.add(item);
+        }
+        products.clear();
+        products.addAll(newItems);
+    }
+
+    /** Verdadeiro se o item é o próprio alvo ou é um kit que contém o alvo, em qualquer nível. */
+    private static boolean reaches(BakeryProduct item, ProductKit target) {
+        if (item == target || item.getId().equals(target.getId())) {
+            return true;
+        }
+        if (item instanceof ProductKit kit) {
+            for (BakeryProduct child : kit.products) {
+                if (reaches(child, target)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public List<BakeryProduct> getProducts() {
         return Collections.unmodifiableList(products);
     }

@@ -33,8 +33,19 @@ public abstract class BakeryProduct {
         return name;
     }
 
+    public void setName(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("O nome não pode ser vazio.");
+        }
+        this.name = name.trim();
+    }
+
     public String getDescription() {
         return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description == null ? "" : description.trim();
     }
 
     public abstract double getPrice();

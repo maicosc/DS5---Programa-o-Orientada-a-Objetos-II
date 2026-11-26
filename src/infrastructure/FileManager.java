@@ -12,8 +12,10 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -21,7 +23,8 @@ import java.util.stream.Collectors;
  *   PRODUCT|id|nome|descricao|preco|quantidade
  *   KIT|id|nome|descricao|idItem1,idItem2,...
  * Os campos de texto escapam "\", "|" e quebras de linha.
- * Os kits vêm depois dos itens que contêm (ordem de cadastro).
+ * Na gravação, os kits sempre vêm depois dos itens que contêm, mesmo que um kit
+ * tenha sido editado para incluir um produto cadastrado depois dele.
  */
 public class FileManager {
 
@@ -33,7 +36,7 @@ public class FileManager {
 
     public void saveToFile(List<BakeryProduct> products) {
         List<String> lines = new ArrayList<>();
-        for (BakeryProduct p : products) {
+        for (BakeryProduct p : dependencyOrder(products)) {
             if (p instanceof ProductKit kit) {
                 String itemIds = kit.getProducts().stream()
                         .map(BakeryProduct::getId)
@@ -83,6 +86,28 @@ public class FileManager {
             }
         }
         return result;
+    }
+
+    /** Ordena os itens para que cada kit venha depois de todos os itens que ele contém. */
+    private static List<BakeryProduct> dependencyOrder(List<BakeryProduct> products) {
+        List<BakeryProduct> ordered = new ArrayList<>();
+        Set<String> visited = new HashSet<>();
+        for (BakeryProduct p : products) {
+            visit(p, ordered, visited);
+        }
+        return ordered;
+    }
+
+    private static void visit(BakeryProduct product, List<BakeryProduct> ordered, Set<String> visited) {
+        if (!visited.add(product.getId())) {
+            return;
+        }
+        if (product instanceof ProductKit kit) {
+            for (BakeryProduct item : kit.getProducts()) {
+                visit(item, ordered, visited);
+            }
+        }
+        ordered.add(product);
     }
 
     private BakeryProduct parseLine(String line, Map<String, BakeryProduct> byId) {
