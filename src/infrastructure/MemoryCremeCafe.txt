@@ -1,0 +1,6 @@
+PRODUCT|8e152e2e-7fc5-4a2d-9377-c4b0f6b0deed|Bolo|Bolo de confeitaria|30.45|345
+PRODUCT|873849d1-4d4b-423f-b4fa-27057749e910|Croassaint|Croassaint francês|34.56|2345
+KIT|dcc053ca-c844-4938-99cc-393af5ea6b25|Bolo e croassaint|Um kit com bolo e croassaint|8e152e2e-7fc5-4a2d-9377-c4b0f6b0deed,873849d1-4d4b-423f-b4fa-27057749e910
+PRODUCT|412d61fa-682c-4ec1-a0ed-1992d61ee8ca|Cafezin|Café passado|23.98|13445
+KIT|19f41660-b75d-4f4c-8329-fbed81fed3a3|Café, bolo e croassaint|Um cafezin com bolo e croassaint|dcc053ca-c844-4938-99cc-393af5ea6b25,412d61fa-682c-4ec1-a0ed-1992d61ee8ca
+PRODUCT|4767d406-e5de-4f65-a727-44f1198f70b2|Bolo de Chocolate|Bolo de chocolate nestle|90.89|3445

@@ -1,0 +1,117 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+package bootstrap {
+  class Main {
+    + {static} main(args: String[]): void
+  }
+}
+
+package presentation {
+  interface ViewSoftware <<interface>> {
+    +  <<abstract>> showHome(): void
+    +  <<abstract>> showProducts(products: List<BakeryProduct>): void
+    +  <<abstract>> showProductRegistration(): void
+    +  <<abstract>> showKitRegistration(): void
+    +  <<abstract>> showProductExclusion(): void
+  }
+  class ViewTerminal {
+    + showHome(): void
+    + showProducts(products: List<BakeryProduct>): void
+    + showProductRegistration(): void
+    + showKitRegistration(): void
+    + showProductExclusion(): void
+  }
+  class ViewGUI {
+    + showHome(): void
+    + showProducts(products: List<BakeryProduct>): void
+    + showProductRegistration(): void
+    + showKitRegistration(): void
+    + showProductExclusion(): void
+  }
+}
+
+package application {
+  class ProductService {
+    + registerProduct(name: String, description: String, price: double, quantity: int): void
+    + createKit(name: String, description: String, items: List<BakeryProduct>): void
+    + removeProduct(id: String): void
+    + listProducts(): List<BakeryProduct>
+  }
+  interface ProductRepository <<interface>> {
+    +  <<abstract>> save(product: BakeryProduct): void
+    +  <<abstract>> delete(id: String): void
+    +  <<abstract>> findAll(): List<BakeryProduct>
+  }
+}
+
+package domain {
+  abstract class BakeryProduct <<abstract>> {
+  # id: String
+  # name: String
+  # description: String
+  + BakeryProduct(name: String, description: String)
+  + getId(): String
+  + getName(): String
+  + getDescription(): String
+  + <<abstract>> getPrice(): double
+  + <<abstract>> getQuantity(): int
+}
+  class Product {
+    - price: double
+    - quantity: int
+    + Product(name: String, description: String, price: double, quantity: int)
+    + getPrice(): double
+    + getQuantity(): int
+  }
+  class ProductKit {
+    - products: List<BakeryProduct>
+    + ProductKit(name: String, description: String)
+    + addProduct(product: BakeryProduct): void
+    + getPrice(): double
+    + getQuantity(): int
+    - calculateTotalPrice(): double
+    - getCompleteDescription(): String
+  }
+}
+
+package infrastructure {
+  class MemoryManager {
+    - {static} instance: MemoryManager
+    - products: List<BakeryProduct>
+    - fileManager: FileManager
+    - MemoryManager()
+    + {static} getInstance(): MemoryManager
+    + save(product: BakeryProduct): void
+    + delete(id: String): void
+    + findAll(): List<BakeryProduct>
+  }
+  class FileManager {
+    - filePath: String
+    + FileManager(filePath: String)
+    + saveToFile(products: List<BakeryProduct>): void
+    + loadFromFile(): List<BakeryProduct>
+  }
+}
+ViewTerminal ..|> ViewSoftware
+ViewGUI ..|> ViewSoftware
+Product --|> BakeryProduct
+ProductKit --|> BakeryProduct
+ProductKit o-- "0..*" BakeryProduct : contém
+MemoryManager ..|> ProductRepository
+MemoryManager --> FileManager : persiste via
+
+' bootstrap (raiz de composição)
+Main ..> ViewSoftware
+Main ..> ProductService
+Main ..> MemoryManager
+
+' presentation -> application
+ViewTerminal ..> ProductService
+ViewGUI ..> ProductService
+
+' application -> domain / contrato
+ProductService --> ProductRepository
+ProductService ..> BakeryProduct
+ProductRepository ..> BakeryProduct
+@enduml
